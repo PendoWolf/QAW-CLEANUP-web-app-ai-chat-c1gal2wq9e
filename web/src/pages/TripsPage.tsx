@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { daysUntilStart, trackEvent } from "../analytics/pendo";
 import { tripsApi, type Trip } from "../api/trips";
 import { TripList } from "../components/TripList";
 
@@ -20,6 +21,14 @@ export function TripsPage() {
       setError(null);
       await tripsApi.remove(trip.id);
       setTrips((current) => current.filter((t) => t.id !== trip.id));
+      // Pendo Track Event: the trip was deleted.
+      trackEvent("trip_removed", {
+        tripId: trip.id,
+        destination: trip.destination,
+        travelers: trip.travelers,
+        days_until_start: daysUntilStart(trip),
+        remaining_trip_count: trips.filter((t) => t.id !== trip.id).length,
+      });
     } catch (e) {
       setError((e as Error).message);
     }
